@@ -160,6 +160,7 @@ int32_t i2c_fram_read_write_raw(i2c_fram_s * fram, uint8_t op, uint32_t address,
 int32_t i2c_fram_read_write(uint32_t address, uint8_t op, uint8_t * bytes, uint32_t len) {
   int32_t ret = 0;
 
+  uint8_t * opStr = NULL;
   uint32_t tmp = 0U;
   uint32_t offset = 0U;
   uint32_t last_boundary = 0U;
@@ -167,13 +168,15 @@ int32_t i2c_fram_read_write(uint32_t address, uint8_t op, uint8_t * bytes, uint3
 
   i2c_fram_s * tmp_ptr = framArr;
 
-  printf("[i2c_fram_read_write] Starting write: address=0x%x, len=%u\n", address, len);
+  opStr = ((op == I2C_FRAM_OP_READ)?"Read":"Write");
+  I2C_FRAM_LOG_INFO("[i2c_fram] Starting %s: address=0x%lx, len=%lu", opStr,
+                    (unsigned long)address, (unsigned long)len);
 
   /* Validate the input */
   if ((bytes == NULL) ||
       ((address + len) >= i2c_fram_max_address)) {
-    printf("[i2c_fram_read_write] ERROR: Invalid input (bytes=%p, max_address=%u, requested_end=0x%x)\n",
-           bytes, i2c_fram_max_address, address + len);
+    I2C_FRAM_LOG_ERR("[i2c_fram] Invalid input (bytes=%p, max_address=%lu, requested_end=0x%lx)",
+                     (const void *)bytes, (unsigned long)i2c_fram_max_address, (unsigned long)(address + len));
     return -1;
   }
 
@@ -183,8 +186,8 @@ int32_t i2c_fram_read_write(uint32_t address, uint8_t op, uint8_t * bytes, uint3
       /* bytes to write in this iteration */
       tmp = (len > tmp_ptr->size)?(tmp_ptr->size):len;
       // READ/WRITE OP
-      printf("[i2c_fram_read_write] Write to FRAM[0x%02x]: offset=0x%x, bytes=%u\n",
-             tmp_ptr->i2c_address, start_address, tmp);
+      I2C_FRAM_LOG_INFO("[i2c_fram] %s @ FRAM[0x%02x]: offset=0x%lx, bytes=%lu", opStr,
+                        tmp_ptr->i2c_address, (unsigned long)start_address, (unsigned long)tmp);
       ret = i2c_fram_read_write_raw(tmp_ptr, op, start_address, &bytes[offset], tmp);
     } else if ((start_address >= last_boundary) &&
                (start_address < (last_boundary + tmp_ptr->size))) {
@@ -195,23 +198,26 @@ int32_t i2c_fram_read_write(uint32_t address, uint8_t op, uint8_t * bytes, uint3
       /* bytes to write in this iteration */
       tmp = (len > tmp)?tmp:len;
       // READ/WRITE OP
-      printf("[i2c_fram_read_write] Write to FRAM[0x%02x]: offset=0x%x, bytes=%u\n",
-             tmp_ptr->i2c_address, start_address, tmp);
+      I2C_FRAM_LOG_INFO("[i2c_fram] %s @ FRAM[0x%02x]: offset=0x%lx, bytes=%lu", opStr,
+                        tmp_ptr->i2c_address, (unsigned long)start_address, (unsigned long)tmp);
       ret = i2c_fram_read_write_raw(tmp_ptr, op, start_address, &bytes[offset], tmp);
       start_address = 0U;
     }
+    if (ret != 0) break;
+
     offset += tmp;
     len -= tmp;
 
     /* Programming done ? */
     if (len == 0U) {
-      printf("[i2c_fram_read_write] Write complete: total_bytes_written=%u\n", offset);
+      I2C_FRAM_LOG_INFO("[i2c_fram] %s complete: total_bytes=%lu", opStr, (unsigned long)offset);
       break;
     }
 
     /* Last node, exit */
     if (tmp_ptr->next == NULL) {
-      printf("[i2c_fram_read_write] WARNING: Reached last FRAM but len=%u bytes remaining\n", len);
+      I2C_FRAM_LOG_WARN("[i2c_fram] Reached last FRAM but len=%lu bytes remaining", (unsigned long)len);
+      ret = I2C_FRAM_NO_MEM;
       break;
     }
     
@@ -219,7 +225,7 @@ int32_t i2c_fram_read_write(uint32_t address, uint8_t op, uint8_t * bytes, uint3
     /* Next node */
     tmp_ptr = tmp_ptr->next;
     /* Update the last boundary */
-    printf("[i2c_fram_read_write] Moving to next FRAM, remaining_len=%u\n", len);
+    I2C_FRAM_LOG_INFO("[i2c_fram] Moving to next FRAM, remaining_len=%lu", (unsigned long)len);
   }
 
   return ret;
@@ -231,24 +237,25 @@ uint8_t i2c_fram_test_iterate(void) {
   i2c_fram_s * tmp_ptr;
   tmp_ptr = framArr;
 
-  printf("[i2c_fram_test_iterate] Starting iteration\n");
+  I2C_FRAM_LOG_INFO("[i2c_fram_test_iterate] Starting iteration");
 
   if (tmp_ptr == NULL) {
-    printf("[i2c_fram_test_iterate] No FRAM registered!\n");
+    I2C_FRAM_LOG_WARN("[i2c_fram_test_iterate] No FRAM registered!");
     return count;
   }
 
-  printf("[i2c_fram_test_iterate] Total FRAMs registered: %d\n", num_i2c_fram);
+  I2C_FRAM_LOG_INFO("[i2c_fram_test_iterate] Total FRAMs registered: %u", num_i2c_fram);
 
   while (1) {
-    printf("[i2c_fram_test_iterate] FRAM[%d]: size=%u bytes, i2c_addr=0x%02x, initialized=%d\n",
-           count, tmp_ptr->size, tmp_ptr->i2c_address, tmp_ptr->initialized);
+    I2C_FRAM_LOG_INFO("[i2c_fram_test_iterate] FRAM[%u]: size=%lu bytes, i2c_addr=0x%02x, initialized=%u",
+                      count, (unsigned long)tmp_ptr->size, tmp_ptr->i2c_address, tmp_ptr->initialized);
     count++;
     if (tmp_ptr->next == NULL) break;
     tmp_ptr = tmp_ptr->next;
   }
 
-  printf("[i2c_fram_test_iterate] Iteration complete, found %d FRAMs, max_address=%u\n", count, i2c_fram_max_address);
+  I2C_FRAM_LOG_INFO("[i2c_fram_test_iterate] Iteration complete, found %u FRAMs, max_address=%lu",
+                    count, (unsigned long)i2c_fram_max_address);
 
   return count;
 }

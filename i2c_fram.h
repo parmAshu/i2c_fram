@@ -3,12 +3,24 @@
 
 #include <config/i2c_fram_config.h>
 
+#ifndef I2C_FRAM_ENABLE_DEBUG_LOGS
+// Compiled out completely; zero Flash/RAM footprint
+#define I2C_FRAM_LOG_PLAIN(fmt, ...) ((void)0)
+#define I2C_FRAM_LOG_INFO(fmt, ...)  ((void)0)
+#define I2C_FRAM_LOG_WARN(fmt, ...)  ((void)0)
+#define I2C_FRAM_LOG_ERR(fmt, ...)   ((void)0)
+#endif
+
 typedef enum i2c_fram_op {
     I2C_FRAM_OP_INVALID = 0,
     I2C_FRAM_OP_WRITE,
     I2C_FRAM_OP_READ,
     I2C_FRAM_OP_MAX
 } i2c_fram_op;
+
+typedef enum i2c_fram_err {
+    I2C_FRAM_NO_MEM = -2000,
+} i2c_fram_err;
 
 /**
  * \brief Structure to hold information about individual i2c fram memory.

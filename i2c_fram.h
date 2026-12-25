@@ -45,6 +45,7 @@ typedef struct i2c_fram {
 int32_t i2c_fram_register(i2c_fram_s * fram);
 int32_t i2c_fram_init(void);
 int32_t i2c_fram_read_write(uint32_t address, uint8_t op, uint8_t * bytes, uint32_t len);
+uint32_t i2c_fram_get_max_address(void);
 uint8_t i2c_fram_test_iterate(void);
 
 #endif /* I2C_FRAM_H */

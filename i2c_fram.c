@@ -153,6 +153,10 @@ int32_t i2c_fram_read_write_raw(i2c_fram_s * fram, uint8_t op, uint32_t address,
   return ret;
 }
 
+uint32_t i2c_fram_get_max_address(void) {
+  return i2c_fram_max_address;
+}
+
 /**
  * \brief Function to write to the i2c FRAM. The function automatically selects
  * the right i2c memory to write to based on the input address.
@@ -174,7 +178,7 @@ int32_t i2c_fram_read_write(uint32_t address, uint8_t op, uint8_t * bytes, uint3
 
   /* Validate the input */
   if ((bytes == NULL) ||
-      ((address + len) >= i2c_fram_max_address)) {
+      ((address + len) > i2c_fram_max_address)) {
     I2C_FRAM_LOG_ERR("[i2c_fram] Invalid input (bytes=%p, max_address=%lu, requested_end=0x%lx)",
                      (const void *)bytes, (unsigned long)i2c_fram_max_address, (unsigned long)(address + len));
     return -1;

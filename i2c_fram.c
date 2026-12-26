@@ -157,6 +157,10 @@ uint32_t i2c_fram_get_max_address(void) {
   return i2c_fram_max_address;
 }
 
+uint32_t i2c_fram_get_total_size(void) {
+  return i2c_fram_max_address;
+}
+
 /**
  * \brief Function to write to the i2c FRAM. The function automatically selects
  * the right i2c memory to write to based on the input address.
